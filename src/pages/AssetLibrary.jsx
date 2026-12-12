@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast.jsx';
 import '../styles/asset-ui.css';
 
 const CLOUD = 'bvw3okdf';
-const RX = new RegExp('https://res\\.cloudinary\\.com/' + CLOUD + '/[^\\s"\'<>)\\\\]+', 'g');
+const RX = new RegExp('(?:https://res\\.cloudinary\\.com/' + CLOUD + '|https://[a-z0-9]+\\.supabase\\.co/storage/v1/object/public/xmarket-images)/[^\\s"\'<>)\\\\]+', 'g');
 const TABLES = ['products', 'banners', 'stores', 'shops', 'reviews', 'orders', 'return_requests', 'xwallet_topups', 'creator_applications', 'profiles', 'bundles', 'xcards', 'report_tickets', 'xquote_receipts'];
 const thumb = (u) => (u.includes('/image/upload/') ? u.replace('/image/upload/', '/image/upload/w_320,h_320,c_fill,f_auto,q_auto/') : u);
 const isImg = (u) => /\/image\/upload\//.test(u) || /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(u);
@@ -48,9 +48,9 @@ export default function AssetLibrary() {
   const copy = async (u) => { try { await navigator.clipboard.writeText(u); show?.('URL copied', 'success'); } catch (e) { show?.('Copy blocked by the browser', 'error'); } };
   const failed = report.filter((r) => !r.ok);
   return (
-    <Shell title="Asset library" sub={'Cloudinary images (' + CLOUD + ') referenced by your database tables.'} onRefresh={reload} loading={loading} err={err}>
+    <Shell title="Asset library" sub={'Cloudinary and bucket images referenced by your database tables.'} onRefresh={reload} loading={loading} err={err}>
       <div style={{ ...card, fontSize: 13 }}>
-        Images are found by scanning table rows for Cloudinary URLs. Files in Cloudinary that no row uses will not appear, and deleting is not possible here because uploads use an unsigned preset.
+        Images are found by scanning table rows for Cloudinary or xmarket-images bucket URLs. Files in Cloudinary that no row uses will not appear, and deleting is not possible here because uploads use an unsigned preset.
       </div>
       <Grid>
         <Stat label="Unique images" value={items.length} />
