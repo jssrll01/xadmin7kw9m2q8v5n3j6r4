@@ -121,7 +121,6 @@ export function OrdersQueue() {
         <Item key={o.id} busy={busy === String(o.id)} okText="Mark paid" noText="Cancel" needNote locked={!isOpen(o)} status={o.status} onApprove={() => pay(o)} onReject={(n) => cancel(o, n)}
           head={<><b>{o.order_code}</b><b style={{ fontSize: 18 }}>{peso(o.total)}</b><span>{o.name}</span><span style={{ ...muted, marginLeft: 'auto' }}>{dateTime(o.created_at)}</span></>}
           sub={[o.email, o.payment_method, o.delivery_method].filter(Boolean).join(' · ')}>
-          {o.receipt_url ? <a href={o.receipt_url} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>View payment receipt ›</a> : <span style={muted}>No payment receipt uploaded</span>}
         </Item>
       ))}
     </Shell>

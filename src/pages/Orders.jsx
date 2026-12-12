@@ -42,7 +42,6 @@ export default function Orders() { // XMARKET_RECEIPT_VIEW_COLUMN
           const s = (r.status || 'pending').toLowerCase();
           return <span className={`neu-badge badge-${s}`}>{s}</span>;
         } },
-        { key: 'receipt_url', label: 'Receipt', render: (r) => r.receipt_url ? <a href={r.receipt_url} target="_blank" rel="noreferrer"><img src={r.receipt_url} alt="receipt" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8 }} /></a> : '—' },
         { key: 'created_at', label: 'Date', render: (r) => dateTime(r.created_at) },
       ]}
       formFields={[
