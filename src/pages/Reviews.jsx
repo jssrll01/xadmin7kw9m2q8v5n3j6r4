@@ -134,7 +134,7 @@ export default function Reviews() {
                 <span style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>{new Date(row.created_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}</span>
               </div>
               <div style={{ fontSize: 14, marginBottom: 8, wordBreak: 'break-word' }}>{row.comment || '—'}</div>
-              {row.photo_url && String(row.photo_url).startsWith('https://res.cloudinary.com/bvw3okdf/') && (
+              {row.photo_url && /^https:\/\/(res\.cloudinary\.com\/bvw3okdf|[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/xmarket-images)\//.test(String(row.photo_url)) && (
                 <a href={row.photo_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginBottom: 8 }}>
                   <img src={String(row.photo_url).replace('/image/upload/', '/image/upload/w_300,c_limit,f_auto,q_auto/')} alt="Review photo" loading="lazy" decoding="async" style={{ maxWidth: 140, maxHeight: 140, borderRadius: 10, display: 'block' }} />
                 </a>

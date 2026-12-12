@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
+import { bucketXhr } from '../lib/bucket.js';
 
-const CLOUD = 'bvw3okdf';
 export const fmtSize = (b) => (b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB');
 const fmtSpeed = (bps) => (bps > 0 ? fmtSize(bps) + '/s' : '');
 
 // opts: { preset, accept: ['image/'], maxMB: 8, concurrency: 2, multiple: true }
 export default function useUpload(opts = {}) {
-  const { preset = 'xmarket_products', accept = ['image/'], maxMB = 8, concurrency = 2 } = opts;
+  const { accept = ['image/'], maxMB = 8, concurrency = 2 } = opts;
   const [items, setItems] = useState([]);
   const xhrs = useRef({});
   const files = useRef({});
@@ -26,11 +26,10 @@ export default function useUpload(opts = {}) {
 
   const start = (id) => {
     const file = files.current[id]; if (!file) return;
-    const xhr = new XMLHttpRequest(); xhrs.current[id] = xhr;
-    const fd = new FormData(); fd.append('file', file); fd.append('upload_preset', preset);
+    const bu = bucketXhr(file); const xhr = bu.xhr; xhrs.current[id] = xhr;
     const t0 = Date.now(); let lastT = t0; let lastB = 0;
     patch(id, { status: 'uploading', pct: 0, error: '', speed: 0 });
-    xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + CLOUD + '/auto/upload');
+    bu.open();
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable) return;
       const now = Date.now(); const dt = (now - lastT) / 1000;
@@ -40,13 +39,13 @@ export default function useUpload(opts = {}) {
     };
     xhr.onload = () => {
       let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) { /* non-JSON */ }
-      if (xhr.status >= 200 && xhr.status < 300 && d.secure_url) patch(id, { status: 'done', pct: 100, url: d.secure_url, speed: 0 });
-      else patch(id, { status: 'error', error: (d.error && d.error.message) || 'Upload failed (' + xhr.status + ')', speed: 0 });
+      if (xhr.status >= 200 && xhr.status < 300) patch(id, { status: 'done', pct: 100, url: bu.url, speed: 0 });
+      else patch(id, { status: 'error', error: d.message || (typeof d.error === 'string' ? d.error : '') || 'Upload failed (' + xhr.status + ')', speed: 0 });
       delete xhrs.current[id]; pump();
     };
     xhr.onerror = () => { patch(id, { status: 'error', error: 'Network error. Check your connection.', speed: 0 }); delete xhrs.current[id]; pump(); };
     xhr.onabort = () => { delete xhrs.current[id]; };
-    xhr.send(fd);
+    xhr.send(file);
   };
 
   const add = useCallback((list) => {

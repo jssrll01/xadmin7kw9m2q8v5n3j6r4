@@ -4,7 +4,7 @@ export const DEFAULT_STOCK = 99;
 const FLAGS = { 'Fashion':'show_fashion','Groceries & Pantry':'show_groceries','Sports & Outdoors':'show_sports','Books & Stationery':'show_books' };
 const ALIAS = { groceries:'Groceries & Pantry', pantry:'Groceries & Pantry', toys:'Toys & Collectibles', health:'Health & Wellness', automotive:'Automotive & Motorcycle', books:'Books & Stationery', stationery:'Books & Stationery', pets:'Pet Supplies', sports:'Sports & Outdoors', baby:'Baby & Kids', beauty:'Beauty & Personal Care', home:'Home & Living', other:'Others' };
 const CLOUD = 'https://res.cloudinary.com/bvw3okdf/';
-export const isOwn = (u) => String(u).startsWith(CLOUD);
+export const isOwn = (u) => String(u).startsWith(CLOUD) || String(u).includes('/storage/v1/object/public/xmarket-images/');
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 export function parsePrice(v) {
