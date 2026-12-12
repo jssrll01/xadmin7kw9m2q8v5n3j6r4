@@ -93,7 +93,6 @@ import XCoinAdmin from './pages/XCoinAdmin.jsx';
 import BuyLoad from './pages/BuyLoad.jsx';
 import Pricing from './pages/Pricing.jsx';
 import NfcStudio from './pages/NfcStudio.jsx';
-import QrPortal from './pages/QrPortal.jsx';
 import ContentSettings from './xa/ContentSettings.jsx';
 import DigitalSales from './xa/DigitalSales.jsx';
 import { GiftLog } from './sv/pages.jsx';
@@ -294,7 +293,7 @@ export default function App() {
           <Route path="/currencies" element={<Currencies />} />
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/nfc" element={<NfcStudio />} />
-          <Route path="/qr-portal" element={<QrPortal />} />
+          
           <Route path="/content" element={<ContentSettings />} />
           <Route path="/settings"  element={<Settings />} />
           <Route path="/booster" element={<BoosterAdmin />} />

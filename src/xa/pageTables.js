@@ -20,7 +20,6 @@ export const PAGE_TABLES = {
   '/xcoin': ['xcoin_settings', 'xcoin_market_state', 'xcoin_wallets', 'xcoin_positions', 'xcoin_ledger'],
   '/daily': ['daily_tasks', 'daily_task_completions', 'xadmin_notes'], '/audit': ['audit_log', 'admin_audit_logs'],
   '/pricing': ['discount_tiers', 'discount_rules', 'cashback_rules'], '/cashback': ['cashback_rules', 'product_costs'],
-  '/qr-portal': ['qrp_projects', 'qrp_links', 'qrp_media', 'qrp_content', 'qrp_service_categories', 'qrp_service_packages'],
   '/settings': ['settings', 'platform_settings'],
 };
 export const READ_ONLY = ['xwallet_txns', 'audit_log', 'admin_audit_logs', 'xcoin_ledger', 'xwallet_interest_log', 'playtime_txns'];

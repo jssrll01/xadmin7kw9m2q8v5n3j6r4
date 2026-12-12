@@ -140,7 +140,7 @@ export const XMARKET_GROUPS = [
     ['/ops/fraud-rules', 'Suspicious Pattern Rules', Radar],
     ['/ops/fraud-scores', 'Fraud Score', ShieldAlert],
     ['/ops/function-exposure', 'Function Exposure Scanner', ScanSearch]] },
-  { id: 'tools', label: 'Tools', items: [['/nfc', 'NFC Studio', Radio], ['/qr-portal', 'QR Portal', QrCode],
+  { id: 'tools', label: 'Tools', items: [['/nfc', 'NFC Studio', Radio], 
     ['/currencies', 'Currencies', Banknote], ['/faq-import', 'FAQ import', HelpCircle], ['/security-check', 'Security check', ShieldCheck], ['/content', 'Content', SlidersHorizontal]] },
   { id: 'system', label: 'Data and System', items: [
     ['/data', 'Data Manager', Table], ['/retention', 'Data retention', Database], ['/db', 'Database', Database], ['/schema', 'Schema', Network], ['/sql', 'SQL editor', Terminal],
