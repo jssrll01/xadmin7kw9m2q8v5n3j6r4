@@ -12,7 +12,7 @@ function Stat({ label, value, sub }) {
   return (<div style={card}><div style={small}>{label}</div><div style={big}>{value}</div>{sub ? <div style={small}>{sub}</div> : null}</div>);
 }
 
-export default function ZynquiHome() {
+export default function ZynquiHome({ title = 'ZYNQUI' }) {
   const [mon, setMon] = useState(null);
   const [tabs, setTabs] = useState([]);
   const [err, setErr] = useState('');
@@ -25,7 +25,7 @@ export default function ZynquiHome() {
       setMon(m); setTabs(Array.isArray(t) ? t : []); setErr('');
     } catch (e) {
       const msg = e.message || 'Could not load';
-      setErr(/Invalid access code|does not exist|Could not find/i.test(msg) ? msg + ' Run the ZYNQUI admin SQL in the ZYNQUI Supabase project, using the same PIN as xadmin.' : msg);
+      setErr(/Invalid access code|does not exist|Could not find/i.test(msg) ? msg + ' Run the ' + title + ' admin SQL in the ' + title + ' Supabase project, using the same PIN as xadmin.' : msg);
     }
     setBusy(false);
   }, []);
@@ -38,7 +38,7 @@ export default function ZynquiHome() {
   return (
     <div style={{ padding: 16, display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div><h2 style={{ margin: 0 }}>ZYNQUI</h2><div style={small}>Database dashboard</div></div>
+        <div><h2 style={{ margin: 0 }}>{title}</h2><div style={small}>Database dashboard</div></div>
         <button type="button" onClick={load} disabled={busy} aria-label="Refresh" style={{ ...card, padding: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: 'inherit' }}>
           <RefreshCw size={16} /> {busy ? 'Loading' : 'Refresh'}
         </button>

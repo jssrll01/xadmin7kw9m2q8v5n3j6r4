@@ -6,6 +6,8 @@ import { useAdminContext } from '../context/AdminContext';
 import { XMARKET_GROUPS, locate } from '../xa/shellNav.js';
 import { XENTRA_GROUPS } from '../xentra/nav.js';
 import { ZYNQUI_GROUPS } from '../zynqui/nav.js';
+import { buildAstraGroups } from '../astra/nav.js';
+import { getTables } from '../xa/db.js';
 import useAutoClear from '../xa/useAutoClear.js';
 
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -20,12 +22,20 @@ export default function Sidebar() {
   const [mobile, setMobile] = useState(false);
   const [q, setQ] = useState('');
   useAutoClear(q, setQ);
+  const [astraTabs, setAstraTabs] = useState([]);
+  useEffect(() => {
+    if (activeSystem !== 'ASTRA') return undefined;
+    let live = true;
+    getTables(true).then((t) => { if (live) setAstraTabs(Array.isArray(t) ? t : []); }).catch(() => { if (live) setAstraTabs([]); });
+    return () => { live = false; };
+  }, [activeSystem, loc.pathname]);
+  const astraGroups = buildAstraGroups(astraTabs);
 
   useEffect(() => { const h = () => setMobile((o) => !o); window.addEventListener('xs:menu', h); return () => window.removeEventListener('xs:menu', h); }, []);
   useEffect(() => { setMobile(false); }, [loc.pathname, activeSystem]);
   useEffect(() => {
     if (activeSystem !== 'XMARKET') {
-      const list = activeSystem === 'XENTRA' ? XENTRA_GROUPS : ZYNQUI_GROUPS;
+      const list = activeSystem === 'XENTRA' ? XENTRA_GROUPS : activeSystem === 'ASTRA' ? astraGroups : ZYNQUI_GROUPS;
       const on = (to) => (to === '/' ? loc.pathname === '/' : loc.pathname === to || loc.pathname.startsWith(to + '/'));
       const g0 = list.find((g) => g.items.some(([to]) => on(to))) || list[0];
       if (g0) { const n = {}; list.forEach((g) => { if (g.id !== g0.id) n[g.id] = true; }); setShut(n); write('xs_shut', n); }
@@ -36,7 +46,7 @@ export default function Sidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loc.pathname, activeSystem]);
 
-  const groups = activeSystem === 'XENTRA' ? XENTRA_GROUPS : activeSystem === 'ZYNQUI' ? ZYNQUI_GROUPS : XMARKET_GROUPS;
+  const groups = activeSystem === 'XENTRA' ? XENTRA_GROUPS : activeSystem === 'ZYNQUI' ? ZYNQUI_GROUPS : activeSystem === 'ASTRA' ? astraGroups : XMARKET_GROUPS;
   const ql = q.trim().toLowerCase();
   const shown = groups.map((g) => ({ ...g, items: ql ? g.items.filter((i) => i[1].toLowerCase().includes(ql)) : g.items })).filter((g) => g.items.length);
 
@@ -61,7 +71,7 @@ export default function Sidebar() {
           </button>
         </div>
         <div className="xs-sys" role="tablist" aria-label="System">
-          {['XMARKET', 'XENTRA', 'ZYNQUI'].map((s) => (
+          {['XMARKET', 'XENTRA', 'ZYNQUI', 'ASTRA'].map((s) => (
             <button key={s} type="button" role="tab" aria-selected={activeSystem === s} className={activeSystem === s ? 'on' : ''} onClick={() => sw(s)}>{s}</button>
           ))}
         </div>
