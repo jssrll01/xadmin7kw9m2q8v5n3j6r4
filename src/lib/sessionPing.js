@@ -1,8 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { xmSupabase } from '../supabase.js';
-import { getAdminPin, getSid, clearSid } from './pin.js';
+import { getDb, getDbSystem } from '../supabase.js';
+import { getAdminPin, getSid, setSid, allSids, clearSid } from './pin.js';
 
 const PING_MS = 60000;
+const opening = {};
+async function openSession(sys) {
+  const pin = getAdminPin();
+  if (!pin || opening[sys]) return;
+  opening[sys] = true;
+  try {
+    const r = await getDb(sys).rpc('adm_pin_login', { p_code: String(pin), p_ua: String(navigator.userAgent || '').slice(0, 300) });
+    if (!r.error && r.data && r.data.ok && r.data.sid) setSid(r.data.sid, sys);
+  } catch (e) { /* try again next time */ }
+  opening[sys] = false;
+}
 
 // Tells the server this admin tab is still unlocked. If the session was revoked, the app locks itself.
 export function useSessionPing(unlocked, onRevoked) {
@@ -12,26 +23,30 @@ export function useSessionPing(unlocked, onRevoked) {
     if (!unlocked) return undefined;
     let dead = false;
     const ping = async () => {
+      const sys = getDbSystem();
+      if (!getSid(sys)) await openSession(sys);
       const sid = getSid();
       if (!sid) return;
       try {
-        const { data, error } = await xmSupabase.rpc('adm_session_ping', { p_code: getAdminPin(), p_sid: sid });
-        if (!dead && !error && data === false) { clearSid(); cb.current(); }
+        const { data, error } = await getDb(sys).rpc('adm_session_ping', { p_code: getAdminPin(), p_sid: sid });
+        if (!dead && !error && data === false) { clearSid(sys); cb.current(); }
       } catch (e) { /* offline: try again next time */ }
     };
     ping();
     const t = setInterval(ping, PING_MS);
-    return () => { dead = true; clearInterval(t); };
+    let last = getDbSystem();
+    const w = setInterval(() => { const s = getDbSystem(); if (s !== last) { last = s; ping(); } }, 1500);
+    return () => { dead = true; clearInterval(t); clearInterval(w); };
   }, [unlocked]);
 }
 
 // Marks this session as locked (best effort, never blocks the lock for more than 1.5s)
 export async function endSession() {
-  const sid = getSid();
-  if (!sid) return;
+  const sids = allSids();
+  if (!Object.keys(sids).length) return;
   try {
     await Promise.race([
-      xmSupabase.rpc('adm_session_end', { p_code: getAdminPin(), p_sid: sid }),
+      Promise.all(Object.keys(sids).map((k) => getDb(k).rpc('adm_session_end', { p_code: getAdminPin(), p_sid: sids[k] }).then(() => null, () => null))),
       new Promise((res) => setTimeout(res, 1500)),
     ]);
   } catch (e) { /* ignore */ }

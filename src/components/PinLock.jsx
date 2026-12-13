@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Delete, Check, CreditCard } from 'lucide-react';
-import { xmSupabase } from '../supabase.js';
+import { getDb, getDbSystem } from '../supabase.js';
 import { setAdminPin, verifyPin } from '../lib/pin.js';
 import NfcScan from './NfcScan.jsx';
 
@@ -31,7 +31,7 @@ export default function PinLock({ onUnlock }) {
     working.current = true;
     setBusy(true);
     let ok = false;
-    try { ok = await verifyPin(xmSupabase, pin); } catch (e) { ok = false; }
+    try { ok = await verifyPin(getDb(getDbSystem()), pin); } catch (e) { ok = false; }
     if (ok) {
       setAdminPin(pin);
       sessionStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_TTL_MS));
