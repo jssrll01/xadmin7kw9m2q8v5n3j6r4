@@ -6,8 +6,11 @@ import { adm } from './db.js';
 import { SkRows, EmptyState, ConfirmDialog, useXaToast, Badge } from './Kit.jsx';
 import Modal from '../components/Modal.jsx';
 import Btn from '../components/Btn.jsx';
+import ImageUrlsField from '../components/ImageUrlsField.jsx';
 
 const MAX = 100 * 1048576;
+const stripExt = (n) => String(n || '').replace(/\.[^./\\]+$/, '').trim().slice(0, 120) || String(n || '').slice(0, 120);
+const firstUrl = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
 const size = (b) => (!b ? '' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
 const safe = (n) => n.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
 const lbl = { display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-dim)', margin: '12px 0 4px' };
@@ -39,11 +42,13 @@ export default function DigitalFiles() {
   const [pct, setPct] = useState(0);
   const [busy, setBusy] = useState(false);
   const [del, setDel] = useState(null);
+  const [cats, setCats] = useState([]);
   const abortRef = useRef(null);
   const pick = useRef(null);
 
   const load = useCallback(() => { adm('admin_digital_list').then(setRows).catch((e) => { push(e.message, 'error'); setRows([]); }); }, [push]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { adm('admin_digital_categories').then((r) => setCats(Array.isArray(r) ? r : [])).catch(() => {}); }, []);
   useEffect(() => {
     if (!busy) return undefined;
     const h = (e) => { e.preventDefault(); e.returnValue = ''; };
@@ -51,14 +56,15 @@ export default function DigitalFiles() {
     return () => window.removeEventListener('beforeunload', h);
   }, [busy]);
 
-  const openNew = () => { setForm({ id: null, title: '', price: '', active: true }); setFile(null); setErrs({}); setPct(0); };
-  const openEdit = (r) => { setForm({ id: r.id, title: r.title, price: String(r.price), active: r.active }); setFile(null); setErrs({}); setPct(0); };
+  const openNew = () => { setForm({ id: null, title: '', price: '', active: true, category: '', images: '', titleAuto: false }); setFile(null); setErrs({}); setPct(0); };
+  const openEdit = (r) => { setForm({ id: r.id, title: r.title, price: String(r.price), active: r.active, category: r.category || '', images: r.preview_url || '', titleAuto: false }); setFile(null); setErrs({}); setPct(0); };
   const close = () => { if (!busy) setForm(null); };
   const choose = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     if (f.size > MAX) { setErrs((x) => ({ ...x, file: 'File is over 100 MB.' })); return; }
-    setFile(f); setErrs((x) => ({ ...x, file: '' }));
+    setFile(f); setErrs((x) => ({ ...x, file: '', title: '' }));
+    setForm((fm) => (fm && (!fm.title.trim() || fm.titleAuto) ? { ...fm, title: stripExt(f.name), titleAuto: true } : fm));
   };
 
   const save = async () => {
@@ -67,6 +73,7 @@ export default function DigitalFiles() {
     if (!title) e.title = 'Enter a display title';
     if (form.price === '' || !(price >= 0)) e.price = 'Enter a valid price';
     if (!form.id && !file) e.file = 'Choose the file to sell';
+    if (firstUrl(form.images) && !/^https:\/\//.test(firstUrl(form.images))) e.images = 'Use an https image link';
     setErrs(e);
     if (Object.keys(e).length) return;
     setBusy(true); setPct(0);
@@ -74,6 +81,13 @@ export default function DigitalFiles() {
       let path = null;
       if (file) { const u = uploadFile(file, setPct); abortRef.current = u.abort; path = await u.promise; setPct(100); }
       await adm('admin_digital_save', { p_id: form.id, p_title: title, p_price: price, p_path: path, p_name: file ? file.name : null, p_size: file ? file.size : null, p_active: form.active });
+      {
+        const cat = form.category.trim(); const img = firstUrl(form.images);
+        if (form.id || cat || img) {
+          try { await adm('admin_digital_meta', { p_id: form.id, p_path: path, p_category: cat, p_url: img }); }
+          catch (er2) { push('Saved, but the category or image could not be saved: ' + er2.message, 'error', 6000); }
+        }
+      }
       push(form.id ? 'Saved' : 'Digital product added', 'success');
       setBusy(false); abortRef.current = null; setForm(null); load();
       return;
@@ -139,11 +153,14 @@ export default function DigitalFiles() {
         {form && (
           <div>
             <label style={{ ...lbl, marginTop: 0 }}>Display title</label>
-            <input className={'xa-input' + (errs.title ? ' bad' : '')} value={form.title} maxLength={120} autoFocus onChange={(e) => { setForm({ ...form, title: e.target.value }); setErrs({ ...errs, title: '' }); }} />
+            <input className={'xa-input' + (errs.title ? ' bad' : '')} value={form.title} maxLength={120} autoFocus onChange={(e) => { setForm({ ...form, title: e.target.value, titleAuto: false }); setErrs({ ...errs, title: '' }); }} />
             {errs.title && <div className="ui-err" role="alert">{errs.title}</div>}
             <label style={lbl}>Price (₱)</label>
             <input className={'xa-input' + (errs.price ? ' bad' : '')} type="number" min="0" step="any" inputMode="decimal" value={form.price} onChange={(e) => { setForm({ ...form, price: e.target.value }); setErrs({ ...errs, price: '' }); }} />
             {errs.price && <div className="ui-err" role="alert">{errs.price}</div>}
+            <label style={lbl}>Category</label>
+            <input className="xa-input" list="df-cats" value={form.category} maxLength={60} placeholder="Same as the product catalog" onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            <datalist id="df-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
             <label style={lbl}>File{form.id ? ' (leave empty to keep the current one)' : ''}</label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="neu-btn" disabled={busy} onClick={() => pick.current && pick.current.click()}>{file ? 'Change file' : 'Choose file'}</button>
@@ -151,6 +168,9 @@ export default function DigitalFiles() {
               <input ref={pick} type="file" style={{ display: 'none' }} onChange={choose} />
             </div>
             {errs.file && <div className="ui-err" role="alert">{errs.file}</div>}
+            <label style={lbl}>Image URL</label>
+            <ImageUrlsField value={form.images} onChange={(v) => setForm({ ...form, images: v })} placeholder="or paste an https image URL" />
+            {errs.images && <div className="ui-err" role="alert">{errs.images}</div>}
             {form.id && <label style={{ fontSize: 13, fontWeight: 600, display: 'flex', gap: 6, alignItems: 'center', marginTop: 12 }}><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Visible in the shop</label>}
             {busy && (
               <div style={{ marginTop: 14 }}>
