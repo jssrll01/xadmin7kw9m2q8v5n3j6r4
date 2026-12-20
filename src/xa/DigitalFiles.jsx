@@ -88,9 +88,12 @@ export default function DigitalFiles() {
     upd({ state: 'working', err: '' });
     try {
       const title = (it.title || '').trim() || stripExt(it.file.name);
-      const u = uploadFile(it.file, () => {});
-      const path = await u.promise;
-      await adm('admin_digital_save', { p_id: null, p_title: title, p_price: Number(form.price), p_path: path, p_name: it.file.name, p_size: it.file.size, p_active: true });
+      let path = it.path;
+      if (!path) { const u = uploadFile(it.file, () => {}); path = await u.promise; upd({ path }); }
+      if (!it.saved) {
+        await adm('admin_digital_save', { p_id: null, p_title: title, p_price: Number(form.price), p_path: path, p_name: it.file.name, p_size: it.file.size, p_active: true });
+        upd({ saved: true });
+      }
       const cat = form.category.trim(); const img = firstUrl(form.images);
       if (cat || img) { await adm('admin_digital_meta', { p_id: null, p_path: path, p_category: cat, p_url: img }); }
       upd({ state: 'done' });
@@ -102,6 +105,7 @@ export default function DigitalFiles() {
     const price = Number(form.price);
     if (form.price === '' || !(price >= 0)) e.price = 'Enter a valid price';
     if (firstUrl(form.images) && !/^https:\/\//.test(firstUrl(form.images))) e.images = 'Use an https image link';
+    if (form.category.trim().length > 60) { e.category = 'Category is too long (60 characters max)'; push('Category is too long (60 characters max).', 'error'); }
     setErrs(e);
     if (Object.keys(e).length) return;
     setBusy(true);
@@ -251,7 +255,7 @@ export default function DigitalFiles() {
                     </div>
                   ))}
                 </div>
-                {items.some((x) => x.state === 'failed') && <div className="ui-err" role="alert">{items.filter((x) => x.state === 'failed').length} failed. The others were created.</div>}
+                {items.some((x) => x.state === 'failed') && <div className="ui-err" role="alert">{items.filter((x) => x.state === 'failed').length} failed. The others were created. {(items.find((x) => x.state === 'failed') || {}).err}</div>}
               </div>
             )}
             {busy && !bulkRun && (
