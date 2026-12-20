@@ -9,6 +9,7 @@ import Btn from '../components/Btn.jsx';
 import ImageUrlsField from '../components/ImageUrlsField.jsx';
 
 const MAX = 100 * 1048576;
+const MAX_FILES = 500;
 const stripExt = (n) => String(n || '').replace(/\.[^./\\]+$/, '').trim().slice(0, 120) || String(n || '').slice(0, 120);
 const firstUrl = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
 const size = (b) => (!b ? '' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
@@ -65,12 +66,12 @@ export default function DigitalFiles() {
     const fl = Array.from((e.target.files) || []); e.target.value = '';
     if (!fl.length) return;
     if (!form.id) {
-      const room = 100 - items.length;
+      const room = MAX_FILES - items.length;
       const take = fl.slice(0, Math.max(0, room));
       const big = take.filter((x) => x.size > MAX);
       const good = take.filter((x) => x.size <= MAX);
       const msg = [];
-      if (fl.length > take.length) msg.push((fl.length - take.length) + ' skipped (limit 100 files per batch).');
+      if (fl.length > take.length) msg.push((fl.length - take.length) + ' skipped (limit ' + MAX_FILES + ' files per batch).');
       if (big.length) msg.push(big.length + ' over 100 MB skipped.');
       setErrs((x) => ({ ...x, file: msg.join(' ') }));
       setItems((cur) => cur.concat(good.map((g) => ({ key: Math.random().toString(36).slice(2), file: g, title: stripExt(g.name), state: 'ready', err: '' }))));
